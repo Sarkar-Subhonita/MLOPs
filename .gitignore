@@ -1,0 +1,23 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+kiet-cse/
+mlops/
+
+# Testing
+.pytest_cache/
+
+# MLflow local artifacts & database
+mlflow.db
+mlartifacts/
+
+# IDE/editor folders
+.vscode/
+.idea/

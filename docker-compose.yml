@@ -1,0 +1,33 @@
+services:
+  # ---------- MLflow Tracking Server ----------
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.21.3
+    container_name: mlflow-server
+    command: mlflow server --host 0.0.0.0 --port 7001
+    ports:
+      - "7001:7001"
+    volumes:
+      - mlflow-data:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:7001/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # ---------- Iris Classification API ----------
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: iris-api
+    ports:
+      - "8000:8000"
+    environment:
+      - MLFLOW_TRACKING_URI=http://mlflow:7001
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  mlflow-data:

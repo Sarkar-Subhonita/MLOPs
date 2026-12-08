@@ -1,0 +1,24 @@
+# Version control
+.git/
+.github/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+*.swp
+
+# Environment & secrets
+.env
+.env.*
+
+# Misc
+mlops/
+notes.txt
+*.md

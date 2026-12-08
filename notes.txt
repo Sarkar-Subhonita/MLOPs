@@ -1,0 +1,161 @@
+====================================
+Phase-1: Build Foundation for MLOps
+====================================
+
+Step-1: Create virtual environment
+python -m venv mlops
+
+Step-2: Activate virtual environment
+# In Windows (PowerShell):
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\mlops\Scripts\Activate.ps1
+
+# In Windows (Command Prompt):
+mlops\Scripts\activate.bat
+
+# In Mac / Linux:
+source mlops/bin/activate
+
+Step-3: Create project structure
+cd mlops-first-pipeline
+
+Step-4: Install required packages
+pip install -r requirements.txt
+
+Step-5: Train and Save the model
+python train.py
+
+Step-6: Create and start the FastAPI
+python -m uvicorn main:app --reload
+
+For API Testing use this data:
+{
+    "sepal_length": 5.1,
+    "sepal_width": 3.5,
+    "petal_length": 1.6,
+    "petal_width": 0.5
+}
+
+====================================
+Phase-2: Dockerize ML Application
+====================================
+
+Traditional ML Flow:
+Dataset -> Train -> Model Evaluation -> Prediction
+
+Production Ready ML Application:
+Saved Model -> Python App -> REST API -> Automated Test -> Docker Container -> CI/CD
+Can be tested, deployed, accessed by clients and maintained consistently
+
+Why we need Docker ?
+- Imagine right now ML application is working on your laptop, but fails on another engineer laptop or Linux/Windows server
+
+Possible reasons of failure:
+- Different Python Versions
+- Different versions of scikit-learn or FastAPI
+- Missing Python Packages
+- Different OS dependencies
+
+Docker helps package your application code, runtime, dependencies and startup instructions into a standardized image.
+
+4 major requirements:
+- Dockerfile - Instructions for packaging the ML application
+- Image - packaged reusable application artifact
+- Container - Running instance of that image
+- Port mapping - Makes the API inside the container accessible from your system
+
+Commands for Docker:
+1. docker ps = print all running containers
+2. docker ps -a = print all active/non-active containers
+3. docker build -t cse-mlops . = build docker image
+4. docker images = List locally available docker images
+5. Start the container:
+docker run -d --name iris-ml-api -p 8000:8000 cse-mlops
+
+====================================
+Phase-3: Automated Testing and CI/CD with GitHub Actions
+====================================
+
+What's our Goal ?
+Developer pushes code to GitHub -> GitHub actions start workflow
+Triggered by a push or pull request
+
+Run tests:
+Validate model API behavior -> Build image -> Verify Docker Packaging
+
+What is CI/CD ?
+- CI (Continuous Integration): Automatically validates code changes through tests and build checks
+- CD (Continuous Delivery): Keeps changes ready for release
+- CD (Continuous Deployment): Automatically releases changes to production when all checks pass
+
+Automated Testing:
+- Pytest + FastAPI Test Client + GitHub Actions
+
+Packages:
+- httpx: FastAPI TestClient uses HTTPx to simulate HTTP requests
+- pytest: Discovers and runs automated tests
+
+pip install httpx pytest
+
+Run Test Locally:
+python -m pytest -v
+
+Create the GitHub Actions Workflow:
+.github/workflows/ci.yml
+
+Push the project to GitHub:
+git init
+git add .
+git commit -m "First commit"
+git branch -M main
+git remote add origin <your-github-repo-url>
+git push -u origin main
+
+====================================
+Phase-4: MLFlow - Experiment Tracking and Model Registry
+====================================
+
+Why do we need MLFlow ?
+- Without experiment tracking you might end up with files like model_v1.joblib, model_v2.joblib, model_final.joblib
+- MLFlow tracks parameters, metrics, run information and model artifacts
+- Model Registry organizes model versions and lifecycle management
+
+Install MLFlow:
+pip install mlflow
+
+Run MLflow Server locally (Port 7001):
+python -m mlflow server --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 7001
+
+Train model & register to MLflow:
+python train.py
+
+Evaluate and promote model versions:
+- Quality gate checks model accuracy (>= 90%)
+- Assigns alias 'champion' to approved model version in Model Registry
+
+Containerize the MLFlow Connected API:
+Make MLFlow accessible to Docker:
+python -m mlflow server --backend-store-uri sqlite:///mlflow.db --host 0.0.0.0 --port 7001 --allowed-hosts "host.docker.internal,host.docker.internal:7001"
+
+Build Docker image again:
+docker build -t iris-ml-api:v2 .
+
+Start the container with MLFlow URI:
+docker run -d --name iris-ml-api-container -p 8000:8000 -e 
+MLFLOW_TRACKING_URI=http://host.docker.internal:7001 iris-ml-api:v2
+
+Automatically build and publish Docker images using GHCR(GitHub Container Registry)
+
+Github Event:
+Pull request to main - Test run + Image Build
+Push to main - Test Run + Image Build + Publish Image
+
+
+====================================
+Phase-5: Automatically build and publish Docker Images using GHCR
+====================================
+GHCR - GitHub Container Registry
+
+GitHub Event:
+Pull request to main - Test run
+Push to main - Test run + Image Build + Publish Image to GHCR (ghcr.io)
